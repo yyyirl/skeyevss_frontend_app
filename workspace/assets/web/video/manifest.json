@@ -1,0 +1,6 @@
+{
+  "app-plus": {
+    "allowsInlineMediaPlayback": "true",
+    "mediaPlaybackRequiresUserAction": "true"
+  }
+}

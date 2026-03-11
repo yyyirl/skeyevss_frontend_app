@@ -1,0 +1,159 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+
+import '../../constants/base.dart';
+import '../../constants/style.dart';
+import '../../repositories/foundations/model/form_model.dart';
+import '../../repositories/foundations/types/base.dart';
+import '../../repositories/modules/app/app_provider.dart';
+import '../../repositories/modules/department/department_provider.dart';
+import '../../repositories/modules/user/user_cache.dart';
+import '../../repositories/modules/user/user_model.dart';
+import '../../repositories/modules/user/user_provider.dart';
+import '../../repositories/modules/user/user_rest.dart';
+import '../../router/app_routes.dart';
+import '../../utils/extensions.dart';
+import '../../widgets/form/form_widget.dart';
+import '../../widgets/hint_widget.dart';
+
+class ProfilePage extends StatefulWidget {
+  const ProfilePage({super.key});
+
+  @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
+  UserModel userinfo = UserModel.empty();
+  bool readonly = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final departmentTrees = context.read<DepartmentProvider>().maps;
+    final userProvider = context.watch<UserProvider>();
+    if ((userProvider.item != null && userinfo.id <= 0) || context.watch<RefreshChangedProvider>().done) {
+      setState(() => userinfo = userProvider.item!.copyWith(userProvider.item?.toMap()));
+    }
+
+    final submitButton = ElevatedButton.icon(
+      onPressed: () {
+        setState(() {
+          readonly = !readonly;
+          if (readonly) {
+            userinfo = context.read<UserProvider>().item!.copyWith();
+            Provider.of<RefreshChangedProvider>(context, listen: false).set();
+          }
+        });
+      },
+      icon: Icon(readonly ? Icons.edit : Icons.cancel, color: Colors.white70),
+      label: Text(readonly ? '更新信息' : '取消', style: const TextStyle(color: Colors.white70)),
+      style: blueButtonStyle,
+    );
+
+    return FormWidget<UserModel>(
+      submitButton: userinfo.id <= 2 ? emptyWidget : submitButton,
+      actionType: ActionType.update,
+      actions: [
+        ElevatedButton.icon(
+          onPressed: () {
+            UserCache.instance.clearToken();
+            context.go(routes[RouteKey.login]!.path);
+          },
+          icon: const Icon(Icons.logout, color: Colors.white70),
+          label: const Text('退出登录', style: TextStyle(color: Colors.white70)),
+          style: redButtonStyle,
+        ),
+        if (!readonly)
+          Padding(
+            padding: const EdgeInsets.only(left: 20),
+            child: ElevatedButton.icon(
+              onPressed: () {
+                UserRest.update(userinfo).then((data) {
+                  if (data == true) {
+                    Provider.of<UserProvider>(context, listen: false).set(userinfo);
+                    Provider.of<RefreshChangedProvider>(context, listen: false).set();
+                  }
+                  hintWidget(mounted: mounted, context: context, message: '更新${(data ?? false) ? '成功' : '失败'}');
+                }).catchError((e) {
+                  hintWidget(mounted: mounted, context: context, message: e.message);
+                });
+              },
+              icon: const Icon(Icons.logout, color: Colors.white70),
+              label: const Text('保存', style: TextStyle(color: Colors.white70)),
+              style: greenButtonStyle,
+            ),
+          ),
+      ],
+      items: [
+        FormItem(
+          dataIndex: 'username',
+          type: TableFormItemType.inputReadonly,
+          leading: const Icon(Icons.person_outline_outlined),
+          label: const Text('用户名'),
+          value: userinfo.username,
+          readonly: true,
+        ),
+        FormItem(
+          dataIndex: 'nickname',
+          type: TableFormItemType.input,
+          leading: const Icon(Icons.badge_outlined),
+          label: const Text('昵称'),
+          value: userinfo.nickname,
+          readonly: readonly,
+          setValue: (data) => setState(() => userinfo.nickname = data),
+        ),
+        FormItem(
+          dataIndex: 'email',
+          type: TableFormItemType.input,
+          leading: const Icon(Icons.email_outlined),
+          label: const Text('邮箱'),
+          value: userinfo.email,
+          readonly: readonly,
+          setValue: (data) => setState(() => userinfo.email = data),
+        ),
+        FormItem(
+          dataIndex: 'mobile',
+          type: TableFormItemType.input,
+          leading: const Icon(Icons.phone_iphone),
+          label: const Text('手机号'),
+          value: userinfo.mobile,
+          readonly: readonly,
+          setValue: (data) => setState(() => userinfo.mobile = data),
+        ),
+        FormItem(
+          dataIndex: 'gender',
+          type: TableFormItemType.radio,
+          leading: const Icon(Icons.transgender),
+          label: const Text('性别'),
+          value: userinfo.gender,
+          readonly: readonly,
+          setValue: (data) => setState(() => userinfo.gender = data),
+          optionParams: OptionParams(options: OptionParams.genders()),
+        ),
+        FormItem(
+          dataIndex: 'depIds',
+          type: TableFormItemType.inputReadonly,
+          leading: const Icon(Icons.business),
+          label: const Text('部门'),
+          value: userinfo.depIds.map((item) => departmentTrees[item]?.name).where((item) => item != null).toList().join(' / '),
+        ),
+        if (userinfo.superVal == 1)
+          FormItem(
+            dataIndex: 'superVal',
+            type: TableFormItemType.inputReadonly,
+            leading: const Icon(Icons.admin_panel_settings_outlined),
+            label: const Text('身份'),
+            value: '超级管理员',
+          ),
+        FormItem(
+          dataIndex: 'createdAt',
+          type: TableFormItemType.inputReadonly,
+          leading: const Icon(Icons.date_range_rounded),
+          label: const Text('注册时间'),
+          value: userinfo.createdAt.toStandardString(),
+        ),
+      ],
+    );
+  }
+}

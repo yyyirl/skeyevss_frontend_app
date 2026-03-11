@@ -1,0 +1,7 @@
+base_url: "https://showcase.openskeye.cn/api-backend"
+sse_url: "https://showcase.openskeye.cn/sse-event"
+file_url: "https://showcase.openskeye.cn/x-assets/"
+timeout: 15
+print_rest_request: false
+default_rest_port: 11011
+default_web_port: 11004

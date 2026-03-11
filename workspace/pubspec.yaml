@@ -1,0 +1,168 @@
+name: workspace
+description: Skeyevss app
+
+publish_to: 'none'
+
+version: 0.0.1+1
+
+environment:
+  sdk: '>=2.19.4 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  uuid: ^4.3.0
+  #yaml
+  yaml: ^3.1.0 
+  #路由
+  go_router: ^17.1.0
+  intl: ^0.20.2
+
+  #文件上传
+  image_picker: ^1.1.2
+  file_picker: ^10.1.9
+  
+  # 网络
+  retrofit: ^4.0.1
+  dio: ^5.0.0
+
+  # json注解
+  json_annotation: ^4.8.0
+
+  # 下拉刷新
+  pull_to_refresh: ^2.0.0
+
+  english_words: ^4.0.0
+
+  # 状态管理
+  provider: ^6.0.0
+
+  # 数据缓存
+  hive: ^2.2.3
+  hive_flutter: ^1.1.0
+
+  webview_flutter: ^4.13.0
+  url_launcher: ^6.3.0
+  #webview_windows: ^0.4.0
+
+  # 获取目录
+  path_provider: ^2.1.5
+
+  # 本地服务器
+  shelf: ^1.4.0
+  shelf_static: ^1.1.3
+
+  # 表格
+  horizontal_data_table: ^4.3.4
+
+  # 消息弹窗
+  another_flushbar: ^1.12.32
+
+  # 文本
+  auto_size_text: ^3.0.0
+
+  dotted_border: ^2.0.0+1
+
+  # 颜色选择器
+  flex_color_picker: ^3.8.0
+
+  # 富文本编辑器
+  flutter_quill: ^11.5.0
+  flutter_quill_extensions: ^11.0.0
+
+  # markdown编辑器
+  markdown_editor_plus: ^0.2.15
+
+  # 卡片列表
+  flutter_cards_reel: ^0.0.3
+
+  flutter_keyboard_visibility: ^6.0.0
+
+  shared_preferences: ^2.3.2
+
+  window_size: ^0.1.0
+
+  # 图标
+  fl_chart: ^1.1.1
+
+  # 毛玻璃
+  flutter_blurhash: ^0.9.1
+
+  # conv
+  dart_helper_utils: ^6.0.0-dev.4
+
+  # svg
+  flutter_svg: ^2.2.3
+
+  record: ^6.2.0
+
+  # tree select
+  flutter_fancy_tree_view2: any
+
+  # 保存相册
+  gal: ^2.3.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  build_runner: ^2.3.0
+  json_serializable: ^6.6.1
+  retrofit_generator: ^8.1.0
+  flutter_lints: ^6.0.0
+  hive_generator: ^2.0.0
+  # 应用图标
+  flutter_launcher_icons: ^0.14.4
+  # 应用修改
+  #   全局 flutter pub global activate --source git https://github.com/Dhanabhon/brand_forge.git
+  # dart run brand_forge:main --ios-name "app name"	只修改 iOS 应用名称
+  # dart run brand_forge:main --android-name "app name"	只修改 Android 应用名称
+  # dart run brand_forge:main --windows-name "app name"	只修改 Windows 应用名称
+  # dart run brand_forge:main --macos-name "app name"	只修改 macOS 应用名称
+  # dart run brand_forge:main --all-name "app name"	同时修改所有平台的应用名称
+  brand_forge:
+    git:
+      url: https://github.com/Dhanabhon/brand_forge.git
+      ref: main
+
+dependency_overrides:
+  http:
+    hosted:
+      name: http
+      url: https://pub.flutter-io.cn
+
+# 应用图标修改
+# flutter clean && flutter pub get && flutter pub run flutter_launcher_icons
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icons/logo.ico"
+  min_sdk_android: 21
+  web:
+    generate: true
+    image_path: "assets/icons/logo.ico"
+    background_color: "#hexcode"
+    theme_color: "#hexcode"
+  windows:
+    generate: true
+    image_path: "assets/icons/logo.ico"
+    icon_size: 48
+  macos:
+    generate: true
+    image_path: "assets/icons/logo.ico"
+
+flutter:
+  uses-material-design: true
+  assets:
+    - lib/flavors/dev.yaml
+    - lib/flavors/prod.yaml
+    - lib/flavors/test.yaml
+    - assets/images/
+    - assets/images/background.jpg
+    - assets/images/logo.png
+    - assets/icons/
+    - assets/svgs/
+    - assets/web/video/
+    - assets/web/video/js/
+    - assets/web/video/js/live/
+    - assets/web/video/js/jessibuca/

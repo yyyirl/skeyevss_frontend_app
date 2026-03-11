@@ -1,0 +1,7 @@
+base_url: "http://192.168.50.87:11011"
+sse_url: "http://192.168.50.87:11014"
+file_url: "http://192.168.50.87:11004/x-assets/"
+timeout: 15
+print_rest_request: true
+default_rest_port: 11011
+default_web_port: 11004

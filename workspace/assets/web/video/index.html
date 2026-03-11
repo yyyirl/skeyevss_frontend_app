@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8"/>
+
+    <meta name="viewport" width="device-width">
+    <meta name="viewport" initial-scale="1">
+    <meta name="viewport" maximum-scale="1">
+    <meta name="viewport" user-scalable="no">
+    <meta name="theme-color" content="#000000"/>
+    <meta name="description" content="sk-video"/>
+    <meta name="keywords" content="sk-video"/>
+
+    <title>Skeyevss Video Player</title>
+
+    <script src="./js/live/liveplayer-element.min.js"></script>
+    <script src="./js/jessibuca/skeyeplayer-pro.js"></script>
+    <script src="index.js"></script>
+    <style>
+        html,
+        body,
+        #video-player {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+        }
+    </style>
+
+    <script>
+        let recordStartAt = ''
+
+        // 网页全屏
+        const fullscreen = () => {
+            flutterPostMessage(JSON.stringify({ 'type': 'videoPlayerFullscreen', 'data': true }))
+        }
+        Element.prototype.requestFullscreen = fullscreen
+        Element.prototype.webkitRequestFullscreen = fullscreen
+        Element.prototype.mozRequestFullScreen = fullscreen
+        Element.prototype.msRequestFullscreen = fullscreen
+        Document.prototype.exitFullscreen = fullscreen
+        Document.prototype.webkitExitFullscreen = fullscreen
+        Document.prototype.mozCancelFullScreen = fullscreen
+        Document.prototype.msExitFullscreen = fullscreen
+
+        function now() {
+            const date = new Date()
+            return `${ date.getFullYear() }-${ date.getMonth() + 1 }-${ date.getDate() } ${ date.getHours() }:${ date.getMinutes() }:${ date.getSeconds() }`
+        }
+
+        // flutter app中捕获点击事件
+        function clickInterceptor() {
+            document.addEventListener('click', function (event) {
+                // 截图
+                if (event.target.closest('.skeyeplayer-screenshot') || event.target.closest('.vjs-icon-spinner')) {
+                    event.stopPropagation()
+                    event.stopImmediatePropagation()
+                    event.preventDefault()
+
+                    flutterPostMessage(JSON.stringify({ 'type': 'videoPlayerStartScreenshot', 'data': true }))
+                }
+
+                // 开始录制
+                if (event.target.closest('.skeyeplayer-record')) {
+                    flutterPostMessage(JSON.stringify({ 'type': 'videoPlayerRecord', 'data': true }))
+                    recordStartAt = now()
+                }
+
+                // 停止录制
+                if (event.target.closest('.skeyeplayer-record-stop') || event.target.closest('.skeyeplayer-recording-stop')) {
+                    flutterPostMessage(JSON.stringify({ 'type': 'videoPlayerRecord', 'data': false }))
+                    event.stopPropagation()
+                    event.stopImmediatePropagation()
+                    event.preventDefault()
+                    // 保存
+                    onVideoRecordStop()
+                }
+            }, true)
+        }
+
+        // 向app发送消息
+        function flutterPostMessage(data) {
+            if (window.FlutterHandler) {
+                window.FlutterHandler.postMessage(data)
+            } else if (window.chrome && window.chrome.webview) {
+                window.chrome.webview.postMessage(data)
+            } else {
+                window.parent.postMessage({ type: 'jsBridge', data }, '*')
+            }
+        }
+
+        // 接收app消息
+        function flutterReceiveMessage(message) {
+            const { type, data } = message
+            switch (type) {
+                case 'play': // 开始播放
+                    const { url, playerType } = data
+                    playerType === 'jessibuca' ? jPlayer(url) : lPlayer(url)
+                    flutterPostMessage(JSON.stringify({ 'type': 'play-success', 'data': '播放地址初始化成功' }))
+                    clickInterceptor()
+                    flutterPostMessage(JSON.stringify({ 'type': 'interceptor-success', 'data': '拦截器初始化成功' }))
+                    return
+
+                case 'reload': // 刷新
+                    flutterPostMessage(JSON.stringify({ 'type': 'reload', 'data': '刷新页面' }))
+                    window.location.reload()
+                    return
+
+                case 'exec': // exec
+                    flutterPostMessage(JSON.stringify({ 'type': 'exec-status', 'data': '开始执行exec' }))
+                    const { scripts } = data
+                    if (!scripts) {
+                        flutterPostMessage(
+                            JSON.stringify({
+                                'type': 'exec-status',
+                                'data': 'exec执行失败 scripts为空'
+                            })
+                        )
+                        return
+                    }
+
+                    const caller = new Function(scripts)
+                    caller()
+                    flutterPostMessage(JSON.stringify({ 'type': 'exec-status', 'data': 'exec执行成功' }))
+            }
+        }
+
+        window.playerType = null
+
+        // 截图
+        function onScreenshot() {
+            if (window.playerType === 'jessibuca' && window.player) {
+                flutterPostMessage(
+                    JSON.stringify(
+                        {
+                            'type': 'screenshotData',
+                            'data': {
+                                'base64': window.player.screenshot('screenshot', 'png', 0.92, 'base64'),
+                                'ext': 'png'
+                            }
+                        }
+                    )
+                )
+            }
+        }
+
+        // 停止录制
+        function onVideoRecordStop() {
+            const startAt = recordStartAt
+            recordStartAt = ''
+            if (window.playerType === 'jessibuca' && window.player) {
+                const isRecording = window.player.isRecording()
+                if (!isRecording) {
+                    throw new Error(JSON.stringify({ msg: '未开始录制！' }))
+                }
+
+                window.player.stopRecordAndSave('blob').then(
+                    (data) => {
+                        const reader = new FileReader()
+                        reader.readAsDataURL(data)
+                        reader.onload = () => {
+                            const base64 = reader.result
+                            if (base64 === null) {
+                                return
+                            }
+
+                            if (typeof base64 !== 'string') {
+                                return
+                            }
+
+                            flutterPostMessage(
+                                JSON.stringify({
+                                    'type': 'videoPlayerRecordReceiver',
+                                    'data': {
+                                        'base64': base64,
+                                        'startAt': startAt,
+                                        'endAt': now()
+                                    }
+                                })
+                            )
+                        }
+                    }
+                ).catch(
+                    (err) => {
+                        JSON.stringify({
+                            'type': 'javascript-error',
+                            'data': `message: 录制失败 ${ err.message }`
+                        })
+                    }
+                )
+            }
+        }
+
+        window.addEventListener(
+            'error',
+            event => flutterPostMessage(
+                JSON.stringify({
+                    'type': 'javascript-error',
+                    'data': `message: ${ event.message }\nfilename: ${ event.filename }`
+                })
+            )
+        )
+
+        window.onload = () => flutterPostMessage(JSON.stringify({ 'type': 'videoPlayerLoadedState', 'data': true }))
+        // setTimeout(
+        //     () => {
+        //         jPlayer('ws://192.168.50.87:11005/live/stream_34020000001320000104_34020000001320000105_play.flv')
+        //         // lPlayer('webrtc://192.168.50.87:11005/webrtc/live/stream_34020000001320000104_34020000001320000105_play.whep')
+        //         clickInterceptor()
+        //     },
+        //     2000
+        // )
+    </script>
+</head>
+<body>
+<noscript>You need to enable JavaScript to run this app.</noscript>
+<div id="video-player"></div>
+</body>
+</html>
